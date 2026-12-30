@@ -32,6 +32,12 @@ node --experimental-strip-types src/cli.ts search --query pienas --country LT
 node --experimental-strip-types src/cli.ts product --slug juoda-rugine-raikyta-mociutes-duona-450-g --country LT
 ```
 
+Each line shows the price per kg or litre and any offer. `--offers` keeps only loyalty card offers (AČIŪ in Lithuania). `product` also shows ingredients, allergens, and nutrients when the shop lists them.
+
+```bash
+node --experimental-strip-types src/cli.ts search --query suris --country LT --offers
+```
+
 ## Cart
 
 The cart uses the saved session. Totals are the totals the shop returned.

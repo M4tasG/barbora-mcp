@@ -4,6 +4,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
+import { SEARCH_LIMIT_MAX, SEARCH_ORDERS } from "./catalog.ts";
 import { callTool, toolDescriptions, type ToolContext, type ToolName } from "./tools.ts";
 
 const country = z.enum(["LT", "EE", "LV"]).optional();
@@ -20,7 +21,13 @@ const inputSchemas: Record<ToolName, z.ZodType> = {
   }),
   browser_sign_in: z.object({ country }),
   session_status: z.object({}),
-  search: z.object({ query: z.string(), country }),
+  search: z.object({
+    query: z.string(),
+    country,
+    limit: z.number().int().min(1).max(SEARCH_LIMIT_MAX).optional(),
+    offersOnly: z.boolean().optional(),
+    order: z.enum(SEARCH_ORDERS).optional(),
+  }),
   product: z.object({ slug: z.string(), country }),
   cart_read: z.object({}),
   cart_add: z.object({ productId: z.string(), quantity: z.number(), ...unitBounds }),
