@@ -32,6 +32,10 @@ _Avoid_: Index, inventory dump
 One sellable line in the catalog, with an id, a title, a price, and a unit.
 _Avoid_: SKU, item, article
 
+**Offer**:
+A reduced price or a multi-buy deal on a product, often only with the shop's loyalty card (AČIŪ in Lithuania).
+_Avoid_: Promo, promotion, deal
+
 **Cart**:
 The shopper's current basket on the shop, priced by the shop.
 _Avoid_: Basket, bag

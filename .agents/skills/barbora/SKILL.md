@@ -31,6 +31,8 @@ Done when you know the current lines and the shop total.
 
 `search` for the shopper's words. Skip a title that starts with `UAT`.
 
+Each line can end with an offer. Pass `offersOnly` to see only loyalty card offers. A price marked `loyalty card` needs the card, and a multi-buy offer applies only at its quantity. Do not add more than the shopper needs just to reach an offer.
+
 `product` reads one slug when the shopper asks about that product.
 
 Done when each product you will add has an id, a price, and a unit.

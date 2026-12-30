@@ -3,7 +3,15 @@ import { formatPreview, previewCheckout } from "./checkout.ts";
 import { promptToPlace } from "./confirm-prompt.ts";
 import { formatPlace, placeOrder } from "./place.ts";
 import { bookSlot, formatBook, formatSlots, listSlots } from "./slots.ts";
-import { readProduct, searchCatalog } from "./catalog.ts";
+import {
+  formatProductLine,
+  formatProductPage,
+  readProduct,
+  searchCatalog,
+  SEARCH_LIMIT_MAX,
+  SEARCH_ORDERS,
+  type SearchOrder,
+} from "./catalog.ts";
 import { addToCart, changeQuantity, clearCart, readCart, removeLine, type Cart, type CartResult, type CartUnit } from "./cart.ts";
 import { chromeLauncher } from "./chrome-launcher.ts";
 import { promptForPassword } from "./password-prompt.ts";
@@ -27,8 +35,9 @@ export const toolDescriptions = {
     "Sign in with an email. A local prompt asks the shopper for the password. Do not pass the password. It is not stored.",
   browser_sign_in: "Open the shop login page in Chrome. Google, Facebook, and Apple work there.",
   session_status: "Say whether a shopper is signed in, and to which shop.",
-  search: "Search the catalog. Titles that start with UAT are left out.",
-  product: "Read one product by its slug, including the shop description and price.",
+  search: 
+    "Search the catalog. Each line has the price, the price per kg or litre, and any offer. A price on a loyalty card offer needs the card. Pass offersOnly for loyalty card offers, limit up to 50, and order to sort by price. Titles that start with UAT are left out.",
+  product: "Read one product by its slug: price, offer, description, ingredients, allergens, and nutrients when the shop lists them.",
   cart_read: "Read the cart and the total the shop calculated.",
   cart_add: "Add a product to the cart. Pass min, max, and step together when the shop unit is known.",
   cart_update: "Change the quantity of a product already in the cart.",
@@ -191,14 +200,24 @@ async function search(args: Record<string, unknown>, context: ToolContext): Prom
   const query = stringOf(args.query);
   if (!country) return fail("Country must be LT, EE, or LV.");
   if (!query) return fail("A search query is required.");
-  const result = await searchCatalog({ query, country, origin: context.origin });
+  const limit = args.limit === undefined ? undefined : numberOf(args.limit);
+  if (args.limit !== undefined && (limit === undefined || !Number.isInteger(limit) || limit < 1 || limit > SEARCH_LIMIT_MAX)) {
+    return fail(`Limit must be a whole number from 1 to ${SEARCH_LIMIT_MAX}.`);
+  }
+  if (args.order !== undefined && !SEARCH_ORDERS.includes(args.order as SearchOrder)) {
+    return fail(`Order must be one of ${SEARCH_ORDERS.join(", ")}.`);
+  }
+  const result = await searchCatalog({
+    query,
+    country,
+    origin: context.origin,
+    limit,
+    offersOnly: args.offersOnly === true,
+    order: args.order as SearchOrder | undefined,
+  });
   if (!result.ok) return fail(`Barbora rejected the search (${result.status}).`);
   if (result.products.length === 0) return ok("No products matched.");
-  const lines = result.products.map((product) => {
-    const unit = product.unit;
-    return `${product.title} — ${product.price} — ${product.slug} — ${product.id} — ${unit.type} ${unit.min}-${unit.max} step ${unit.step}`;
-  });
-  return ok(lines.join("\n"));
+  return ok(result.products.map(formatProductLine).join("\n"));
 }
 
 async function product(args: Record<string, unknown>, context: ToolContext): Promise<ToolResult> {
@@ -208,7 +227,7 @@ async function product(args: Record<string, unknown>, context: ToolContext): Pro
   if (!slug) return fail("A product slug is required.");
   const result = await readProduct({ slug, country, origin: context.origin });
   if (!result.ok) return fail(`Barbora rejected the product lookup (${result.status}).`);
-  return ok(`${result.product.title} — ${result.product.price}\n${result.product.description}`);
+  return ok(formatProductPage(result.product));
 }
 
 async function changeCart(args: Record<string, unknown>, context: ToolContext, action: "add" | "update"): Promise<ToolResult> {

@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { signInWithBrowser } from "./browser-sign-in.ts";
 import { addToCart, changeQuantity, readCart, removeLine, type CartResult, type CartUnit } from "./cart.ts";
-import { readProduct, searchCatalog } from "./catalog.ts";
+import { formatProductLine, formatProductPage, readProduct, searchCatalog } from "./catalog.ts";
 import { formatPreview, previewCheckout } from "./checkout.ts";
 import { bookSlot, formatBook, formatSlots, listSlots } from "./slots.ts";
 import { promptToPlace } from "./confirm-prompt.ts";
@@ -26,7 +26,7 @@ function argument(name: string): string | undefined {
 function usage(): void {
   stdout.write("Usage: login --email you@example.com --country LT|EE|LV\n");
   stdout.write("       login --browser --country LT|EE|LV\n");
-  stdout.write("       search --query pienas --country LT|EE|LV\n");
+  stdout.write("       search --query pienas --country LT|EE|LV [--offers]\n");
   stdout.write("       product --slug <slug> --country LT|EE|LV\n");
   stdout.write("       cart\n");
   stdout.write("       cart add --id <id> --quantity <n> --min <n> --max <n> --step <n>\n");
@@ -128,7 +128,12 @@ async function searchCommand(): Promise<number> {
     usage();
     return 1;
   }
-  const result = await searchCatalog({ query, country, origin: argument("--origin") });
+  const result = await searchCatalog({
+    query,
+    country,
+    origin: argument("--origin"),
+    offersOnly: process.argv.includes("--offers"),
+  });
   if (!result.ok) {
     stdout.write(`Barbora rejected the search (${result.status}).\n`);
     return 1;
@@ -138,10 +143,7 @@ async function searchCommand(): Promise<number> {
     return 0;
   }
   for (const product of result.products) {
-    const unit = product.unit;
-    stdout.write(
-      `${product.title} — ${product.price} — ${product.slug} — ${product.id} — ${unit.type} ${unit.min}-${unit.max} step ${unit.step}\n`,
-    );
+    stdout.write(`${formatProductLine(product)}\n`);
   }
   return 0;
 }
@@ -159,8 +161,7 @@ async function productCommand(): Promise<number> {
     stdout.write(`Barbora rejected the product lookup (${result.status}).\n`);
     return 1;
   }
-  const product = result.product;
-  stdout.write(`${product.title} — ${product.price}\n${product.description}\n`);
+  stdout.write(`${formatProductPage(result.product)}\n`);
   return 0;
 }
 

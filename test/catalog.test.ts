@@ -49,7 +49,7 @@ test("search returns priced products and leaves out UAT titles", async () => {
   const port = await listen(server);
   try {
     const result = await searchCatalog({ query: "pienas", country: "LT", origin: `http://127.0.0.1:${port}` });
-    assert.equal(url, "/proxy/api/v1/search/constructor/search?searchText=pienas&limit=8");
+    assert.equal(url, "/proxy/api/v1/search/constructor/search?searchText=pienas&limit=20");
     assert.equal(target, "LT_MAIN_WEB");
     assert.equal(cookie, "");
     assert.deepEqual(result, {
